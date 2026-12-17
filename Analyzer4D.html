@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#10243a"><title>Analyzer4D</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f5f8;color:#172333;font-family:system-ui,sans-serif}header{background:#10243a;color:white;padding:22px 18px}h1{margin:0;font-size:25px}header p{margin:5px 0;color:#cbd5e1}main{max-width:760px;margin:auto;padding:16px}.card{background:white;border-radius:16px;padding:16px;margin-bottom:14px;box-shadow:0 2px 10px #10243a12}h2{font-size:18px;margin:0 0 12px}label{display:block;font-weight:650;margin:12px 0 6px}select,input,textarea,button{font:inherit;width:100%;border-radius:10px;padding:12px;border:1px solid #cbd5e1;background:white}textarea{min-height:130px}button{background:#1264a3;color:white;border:0;font-weight:700;margin-top:12px}button.secondary{background:#e8eef5;color:#17324d}.muted{color:#64748b;font-size:13px}.result{background:#edf6ff;border-radius:12px;padding:12px;margin-top:10px}.pills{display:flex;flex-wrap:wrap;gap:7px}.pill{background:#dbeafe;color:#164e83;padding:7px 10px;border-radius:20px;font-weight:700}#preview{max-width:100%;max-height:260px;display:none;margin-top:10px;border-radius:10px}footer{text-align:center;color:#64748b;font-size:12px;padding:10px 20px 28px}
+</style></head><body><header><h1>Analyzer4D</h1><p>Analisis data historis • HK &amp; Sydney</p></header><main>
+<section class="card"><h2>1. Pilih pasaran</h2><select id="market"><option>HK</option><option>Sydney</option></select>
+<label for="numbers">Masukkan hasil 4D (satu angka per baris)</label><textarea id="numbers" placeholder="Contoh:&#10;1234&#10;5678&#10;9012"></textarea><div class="muted">Masukkan hasil dari yang paling lama ke yang paling baru. Setiap baris harus tepat 4 digit.</div>
+<label for="photo">Pilih foto / screenshot hasil</label><input id="photo" type="file" accept="image/*"><img id="preview" alt="Pratinjau foto"><div class="muted">Pada prototipe ini foto menjadi referensi visual. Angka dari foto perlu diketik atau diperiksa manual sebelum dianalisis.</div>
+<button id="analyze">Analisis data</button><button class="secondary" id="clear">Bersihkan</button></section>
+<section class="card" id="output" hidden><h2>2. Hasil analisis</h2><div id="summary" class="muted"></div><div class="result"><b>Metode A — Transisi &amp; pasangan</b><div id="methodA"></div></div><div class="result"><b>Metode B — Cermin, jumlah digit &amp; posisi</b><div id="methodB"></div></div><p class="muted">Ringkasan pola historis, bukan prediksi pasti atau jaminan hasil. Undian bersifat acak.</p></section></main><footer>Analyzer4D • Prototipe awal • Data diproses di perangkat ini</footer>
+<script>
+const $=id=>document.getElementById(id);
+$('photo').addEventListener('change',e=>{const f=e.target.files[0],img=$('preview');if(!f){img.style.display='none';return}img.src=URL.createObjectURL(f);img.style.display='block'});
+function counts(a){const m={};a.forEach(x=>m[x]=(m[x]||0)+1);return m}
+function top(m,n=8){return Object.entries(m).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).slice(0,n)}
+function pills(a){return '<div class="pills">'+a.map(([v,c])=>'<span class="pill">'+v+' ('+c+')</span>').join('')+'</div>'}
+$('analyze').onclick=()=>{const rows=$('numbers').value.split(/[\\n,;]/).map(s=>s.trim()).filter(Boolean);const bad=rows.filter(x=>!/^[0-9]{4}$/.test(x));if(rows.length<3){alert('Masukkan minimal 3 hasil 4D.');return}if(bad.length){alert('Periksa input berikut: '+bad.slice(0,4).join(', '));return}
+const last=rows[rows.length-1],trans={},pairs={};for(let i=0;i<rows.length-1;i++)for(let p=0;p<4;p++){const k=rows[i][p]+'→'+rows[i+1][p];trans[k]=(trans[k]||0)+1}
+rows.forEach(x=>{for(let p=0;p<3;p++){const k=x.slice(p,p+2);pairs[k]=(pairs[k]||0)+1}});
+const mir={'0':'5','1':'6','2':'7','3':'8','4':'9','5':'0','6':'1','7':'2','8':'3','9':'4'},mirror=last.split('').map(d=>mir[d]).join(''),sum=[...last].reduce((a,b)=>a+Number(b),0),sums=rows.map(x=>String([...x].reduce((a,b)=>a+Number(b),0))),pos=[0,1,2,3].map(p=>counts(rows.map(x=>x[p])));
+$('summary').textContent='Pasaran '+$('market').value+' • '+rows.length+' data • Terbaru: '+last;
+$('methodA').innerHTML='<p><b>Transisi posisi terbanyak:</b></p>'+pills(top(trans,8))+'<p><b>Pasangan berurutan terbanyak:</b></p>'+pills(top(pairs,8));
+$('methodB').innerHTML='<p>Cermin data terakhir: <b>'+mirror+'</b></p><p>Jumlah digit data terakhir: <b>'+sum+'</b></p><p>Jumlah digit yang sering muncul:</p>'+pills(top(counts(sums),6))+'<p><b>Digit terbanyak per posisi (ribuan–satuan):</b></p>'+pos.map((m,i)=>'<p>Posisi '+(i+1)+': '+pills(top(m,3))+'</p>').join('');
+$('output').hidden=false;$('output').scrollIntoView({behavior:'smooth'})};
+$('clear').onclick=()=>{$('numbers').value='';$('photo').value='';$('preview').style.display='none';$('output').hidden=true};
+</script></body></html>
